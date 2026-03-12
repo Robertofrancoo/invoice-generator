@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cozumel Divers · Invoice Generator</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --ocean: #0055AA;
+      --ocean-deep: #003377;
+      --ocean-light: #E0EDFF;
+      --foam: #F0F7FF;
+      --sand: #FDF8F0;
+      --coral: #E05500;
+      --green: #006633;
+      --red: #CC2200;
+      --text: #111827;
+      --muted: #6B7280;
+      --border: #D1E3F8;
+      --white: #ffffff;
+      --shadow: 0 4px 24px rgba(0, 85, 170, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: linear-gradient(135deg, #001a3a 0%, #003377 40%, #0055AA 100%);
+      min-height: 100vh;
+      color: var(--text);
+    }
+
+    /* animated bubbles background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(circle at 20% 80%, rgba(255, 255, 255, 0.03) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.05) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .app-wrapper {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 16px 64px;
+    }
+
+    /* HEADER */
+    .brand-header {
+      text-align: center;
+      padding: 32px 0 24px;
+      animation: fadeDown 0.6s ease both;
+    }
+
+    .brand-header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.6rem;
+      color: var(--white);
+      letter-spacing: 2px;
+      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .brand-header p {
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 0.9rem;
+      font-weight: 300;
+      margin-top: 4px;
+      letter-spacing: 1px;
+    }
+
+    .dive-icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    /* CARD */
+    .card {
+      background: var(--white);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 32px;
+      margin-bottom: 20px;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .card:nth-child(2) {
+      animation-delay: 0.1s;
+    }
+
+    .card:nth-child(3) {
+      animation-delay: 0.2s;
+    }
+
+    .card:nth-child(4) {
+      animation-delay: 0.3s;
+    }
+
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      color: var(--ocean-deep);
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--ocean-light);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title span {
+      font-size: 1.2rem;
+    }
+
+    /* FORM GRID */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+
+    input,
+    select {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--foam);
+      transition: all 0.2s;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--ocean);
+      background: var(--white);
+      box-shadow: 0 0 0 3px rgba(0, 85, 170, 0.08);
+    }
+
+    /* ITEMS TABLE */
+    .items-header {
+      display: grid;
+      grid-template-columns: 3fr 90px 65px 120px 110px 36px;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .items-header span {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+
+    .item-row {
+      display: grid;
+      grid-template-columns: 3fr 90px 65px 120px 110px 36px;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+      animation: slideIn 0.3s ease both;
+    }
+
+    .item-row input {
+      padding: 9px 7px;
+      font-size: 0.82rem;
+    }
+
+    .total-cell {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--ocean-deep);
+      text-align: right;
+      padding: 9px 10px;
+      background: var(--ocean-light);
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+    }
+
+    .btn-delete {
+      background: none;
+      border: 1.5px solid #FFD0C8;
+      border-radius: 8px;
+      color: var(--red);
+      font-size: 1rem;
+      cursor: pointer;
+      padding: 6px;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 38px;
+    }
+
+    .btn-delete:hover {
+      background: #FFF0EE;
+      border-color: var(--red);
+    }
+
+    .btn-add {
+      background: none;
+      border: 2px dashed var(--ocean-light);
+      border-radius: 10px;
+      color: var(--ocean);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 10px;
+      width: 100%;
+      margin-top: 8px;
+      transition: all 0.2s;
+    }
+
+    .btn-add:hover {
+      background: var(--ocean-light);
+      border-style: solid;
+    }
+
+    /* TOTALS */
+    .totals-box {
+      margin-top: 8px;
+      border-top: 2px solid var(--ocean-light);
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .total-row {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+      min-width: 320px;
+      justify-content: space-between;
+    }
+
+    .total-row .t-label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .total-row .t-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .total-row.highlight {
+      background: var(--ocean-light);
+      border-radius: 10px;
+      padding: 10px 16px;
+      border: 1.5px solid var(--ocean);
+    }
+
+    .total-row.highlight .t-label {
+      color: var(--ocean-deep);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .total-row.highlight .t-value {
+      color: var(--ocean-deep);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .total-row.payment .t-value {
+      color: var(--red);
+    }
+
+    .total-row.remaining .t-label,
+    .total-row.remaining .t-value {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .total-row.remaining {
+      background: #E8F8EE;
+      border-radius: 10px;
+      padding: 10px 16px;
+      border: 1.5px solid var(--green);
+    }
+
+    .total-row.card .t-label,
+    .total-row.card .t-value {
+      color: var(--coral);
+    }
+
+    .total-row.usd-cash .t-label,
+    .total-row.usd-cash .t-value {
+      color: #1a7a2e;
+      font-weight: 600;
+    }
+
+    .pv-total-row.usd .l,
+    .pv-total-row.usd .v {
+      color: #1a7a2e;
+      font-weight: 600;
+    }
+
+    .exchange-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 320px;
+      justify-content: space-between;
+    }
+
+    .exchange-row .t-label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .exchange-row input {
+      width: 80px;
+      text-align: right;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 500;
+      padding: 8px 12px;
+    }
+
+    /* PAYMENT input row */
+    .payment-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 320px;
+      justify-content: space-between;
+    }
+
+    .payment-row .t-label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--red);
+    }
+
+    .payment-row input {
+      width: 140px;
+      text-align: right;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 500;
+      padding: 8px 12px;
+      border-color: #FFD0C8;
+      background: #FFF6F4;
+    }
+
+    .payment-row input:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(204, 34, 0, 0.08);
+    }
+
+    /* ACTIONS */
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .btn-primary {
+      background: var(--ocean);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 28px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover {
+      background: var(--ocean-deep);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(0, 85, 170, 0.25);
+    }
+
+    .btn-secondary {
+      background: var(--white);
+      color: var(--ocean);
+      border: 2px solid var(--ocean);
+      border-radius: 12px;
+      padding: 14px 28px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-secondary:hover {
+      background: var(--ocean-light);
+    }
+
+    /* PREVIEW */
+    #preview-section {
+      display: none;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    #preview-section.visible {
+      display: block;
+    }
+
+    .preview-frame {
+      width: 100%;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--sand);
+      padding: 40px;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .pv-header {
+      background: var(--ocean);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+      color: white;
+      margin-bottom: 24px;
+    }
+
+    .pv-header h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+    }
+
+    .pv-header p {
+      font-size: 0.85rem;
+      opacity: 0.75;
+      margin-top: 4px;
+    }
+
+    .pv-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      gap: 16px;
+    }
+
+    .pv-meta-box {
+      flex: 1;
+    }
+
+    .pv-meta-box .lbl {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .pv-meta-box .val {
+      font-size: 0.9rem;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .pv-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+    }
+
+    .pv-table th {
+      background: var(--ocean);
+      color: white;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .pv-table th:last-child,
+    .pv-table td:last-child {
+      text-align: right;
+    }
+
+    .pv-table td {
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pv-table tr:nth-child(even) td {
+      background: var(--ocean-light);
+    }
+
+    .pv-totals {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+
+    .pv-total-row {
+      display: flex;
+      gap: 32px;
+      justify-content: space-between;
+      min-width: 280px;
+    }
+
+    .pv-total-row .l {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .pv-total-row .v {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .pv-total-row.gt {
+      background: var(--ocean-light);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+
+    .pv-total-row.gt .l,
+    .pv-total-row.gt .v {
+      color: var(--ocean-deep);
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .pv-total-row.pay .v {
+      color: var(--red);
+      font-weight: 600;
+    }
+
+    .pv-total-row.rem {
+      background: #E8F8EE;
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+
+    .pv-total-row.rem .l,
+    .pv-total-row.rem .v {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .pv-total-row.card .l,
+    .pv-total-row.card .v {
+      color: var(--coral);
+      font-weight: 600;
+    }
+
+    .pv-footer {
+      background: var(--ocean);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      color: white;
+      font-size: 0.82rem;
+      opacity: 0.9;
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .items-header,
+      .item-row {
+        grid-template-columns: 2fr 80px 55px 105px 95px 32px;
+      }
+
+      .actions {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-wrapper">
+
+    <!-- BRAND -->
+    <div class="brand-header">
+      <span class="dive-icon">🤿</span>
+      <h1>COZUMEL DIVERS</h1>
+      <p>Invoice Generator · Company.com</p>
+    </div>
+
+    <!-- CLIENT INFO -->
+    <div class="card">
+      <div class="card-title"><span>👤</span> Customer Info</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Customer Name</label>
+          <input type="text" id="customer-name" placeholder="e.g. Verena Noflatscher" />
+        </div>
+        <div class="form-group">
+          <label>Invoice #</label>
+          <input type="text" id="invoice-num" value="INV-2026-001" />
+        </div>
+        <div class="form-group">
+          <label>Invoice Date</label>
+          <input type="date" id="invoice-date" />
+        </div>
+        <div class="form-group">
+          <label>Currency</label>
+          <select id="currency">
+            <option value="MXN">MXN – Mexican Peso</option>
+            <option value="USD">USD – US Dollar</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ITEMS -->
+    <div class="card">
+      <div class="card-title"><span>🐠</span> Services / Products</div>
+      <div class="items-header">
+        <span>Description</span>
+        <span>Price</span>
+        <span>Qty</span>
+        <span>Date</span>
+        <span style="text-align:right">Total</span>
+        <span></span>
+      </div>
+      <div id="items-container"></div>
+      <button class="btn-add" onclick="addRow()">+ Add row</button>
+    </div>
+
+    <!-- TOTALS & PAYMENT -->
+    <div class="card">
+      <div class="card-title"><span>💰</span> Totals</div>
+      <div class="totals-box">
+        <div class="total-row highlight">
+          <span class="t-label">Gran Total</span>
+          <span class="t-value" id="gran-total">0.00</span>
+        </div>
+        <div class="payment-row">
+          <span class="t-label">Your Payment (–)</span>
+          <input type="number" id="payment-input" placeholder="0" min="0" oninput="recalc()" />
+        </div>
+        <div class="payment-row">
+          <span class="t-label">Discount (–)</span>
+          <input type="number" id="discount-input" placeholder="0" min="0" oninput="recalc()" />
+        </div>
+        <div class="total-row remaining">
+          <span class="t-label">Remaining Balance</span>
+          <span class="t-value" id="remaining">0.00</span>
+        </div>
+        <div class="total-row card">
+          <span class="t-label">If pay by card (+5%)</span>
+          <span class="t-value" id="card-total">0.00</span>
+        </div>
+        <div class="exchange-row">
+          <span class="t-label">Exchange Rate (MXN/USD)</span>
+          <input type="number" id="exchange-rate" value="16" min="1" step="0.5" oninput="recalc()" />
+        </div>
+        <div class="total-row usd-cash">
+          <span class="t-label">If pay in USD cash</span>
+          <span class="t-value" id="usd-total">0.00</span>
+        </div>
+      </div>
+      <div class="form-group full" style="margin-top:12px">
+        <label>Pay Online Link (optional)</label>
+        <input type="url" id="pay-link" placeholder="https://pay.example.com/..." />
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="card" style="padding: 20px 32px;">
+      <div class="actions">
+        <button class="btn-secondary" onclick="showPreview()">👁 Preview Invoice</button>
+        <button class="btn-primary" onclick="downloadPDF()">⬇ Download PDF</button>
+      </div>
+    </div>
+
+    <!-- PREVIEW -->
+    <div id="preview-section">
+      <div class="card">
+        <div class="card-title"><span>📄</span> Invoice Preview</div>
+        <div class="preview-frame" id="preview-content"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let rowId = 0;
+
+    // Set today's date
+    document.getElementById('invoice-date').valueAsDate = new Date();
+
+    function addRow(desc = '', price = '', qty = '1', date = '') {
+      rowId++;
+      const id = rowId;
+      const today = document.getElementById('invoice-date').value;
+      const container = document.getElementById('items-container');
+      const div = document.createElement('div');
+      div.className = 'item-row';
+      div.id = `row-${id}`;
+      div.innerHTML = `
+    <input type="text" placeholder="e.g. Diving including gear" value="${desc}" oninput="recalc()"/>
+    <input type="number" placeholder="0" min="0" value="${price}" oninput="recalc()" class="price-inp"/>
+    <input type="number" placeholder="1" min="1" value="${qty}" oninput="recalc()" class="qty-inp"/>
+    <input type="date" value="${date || today}" oninput="recalc()"/>
+    <div class="total-cell" id="row-total-${id}">0.00</div>
+    <button class="btn-delete" onclick="removeRow(${id})" title="Delete">✕</button>
+  `;
+      container.appendChild(div);
+      recalc();
+    }
+
+    function removeRow(id) {
+      const el = document.getElementById(`row-${id}`);
+      if (el) { el.style.opacity = '0'; el.style.transition = 'opacity 0.2s'; setTimeout(() => { el.remove(); recalc(); }, 200); }
+    }
+
+    function recalc() {
+      const currency = document.getElementById('currency').value;
+      const rows = document.querySelectorAll('.item-row');
+      let total = 0;
+      rows.forEach(row => {
+        const price = parseFloat(row.querySelector('.price-inp').value) || 0;
+        const qty = parseFloat(row.querySelector('.qty-inp').value) || 0;
+        const sub = price * qty;
+        total += sub;
+        const id = row.id.replace('row-', '');
+        const cell = document.getElementById(`row-total-${id}`);
+        if (cell) cell.textContent = fmt(sub, currency);
+      });
+      const payment = parseFloat(document.getElementById('payment-input').value) || 0;
+      const discount = parseFloat(document.getElementById('discount-input').value) || 0;
+      const remaining = total - payment - discount;
+      const card = remaining * 1.05;
+      const exchangeRate = parseFloat(document.getElementById('exchange-rate').value) || 16;
+      const usdTotal = remaining / exchangeRate;
+
+      document.getElementById('gran-total').textContent = fmt(total, currency);
+      document.getElementById('remaining').textContent = fmt(remaining, currency);
+      document.getElementById('card-total').textContent = fmt(card, currency);
+      document.getElementById('usd-total').textContent = usdTotal.toLocaleString('en-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' USD';
+    }
+
+    function fmt(n, currency) {
+      return n.toLocaleString('en-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' ' + (currency || 'MXN');
+    }
+
+    function getInvoiceData() {
+      const currency = document.getElementById('currency').value;
+      const customer = document.getElementById('customer-name').value || 'Guest';
+      const invNum = document.getElementById('invoice-num').value;
+      const invDate = document.getElementById('invoice-date').value;
+      const payment = parseFloat(document.getElementById('payment-input').value) || 0;
+      const discount = parseFloat(document.getElementById('discount-input').value) || 0;
+      const payLink = (document.getElementById('pay-link').value || '').trim();
+      const exchangeRate = parseFloat(document.getElementById('exchange-rate').value) || 16;
+
+      const rows = [];
+      document.querySelectorAll('.item-row').forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        const desc = inputs[0].value;
+        const price = parseFloat(inputs[1].value) || 0;
+        const qty = parseFloat(inputs[2].value) || 0;
+        const date = inputs[3].value;
+        const total = price * qty;
+        rows.push({ desc, price, qty, date, total });
+      });
+
+      const granTotal = rows.reduce((s, r) => s + r.total, 0);
+      const remaining = granTotal - payment - discount;
+      const cardTotal = remaining * 1.05;
+      const usdTotal = remaining / exchangeRate;
+
+      return { customer, invNum, invDate, payment, discount, payLink, exchangeRate, rows, granTotal, remaining, cardTotal, usdTotal, currency };
+    }
+
+    function showPreview() {
+      const d = getInvoiceData();
+      const f = (n) => n.toLocaleString('en-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' ' + d.currency;
+      const fUSD = (n) => n.toLocaleString('en-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' USD';
+
+      const rowsHTML = d.rows.map((r, i) => `
+    <tr>
+      <td>${r.desc || '—'}</td>
+      <td>${f(r.price)}</td>
+      <td>${r.qty}</td>
+      <td>${r.date || '—'}</td>
+      <td style="text-align:right;font-family:'DM Mono',monospace;font-weight:500">${f(r.total)}</td>
+    </tr>
+  `).join('');
+
+      const discountRow = d.discount > 0 ? `
+    <div class="pv-total-row pay"><span class="l">Discount</span><span class="v">–${f(d.discount)}</span></div>
+  ` : '';
+      const paymentDeductionRow = d.payment > 0 ? `<div class="pv-total-row pay"><span class="l">Your Payment</span><span class="v">–${f(d.payment)}</span></div>` : '';
+      const paymentRow = `
+    ${paymentDeductionRow}
+    ${discountRow}
+    <div class="pv-total-row rem"><span class="l">Remaining Balance</span><span class="v">${f(d.remaining)}</span></div>
+    <div class="pv-total-row card"><span class="l">If pay by card (+5%)</span><span class="v">${f(d.cardTotal)}</span></div>
+    <div class="pv-total-row usd"><span class="l">If pay in USD cash (1 USD = ${d.exchangeRate} MXN)</span><span class="v">${fUSD(d.usdTotal)}</span></div>
+  `;
+
+      document.getElementById('preview-content').innerHTML = `
+    <div class="pv-header">
+      <h2>🤿 COZUMEL DIVERS</h2>
+      <p>Comapany.com &nbsp;|&nbsp; email@gmail.com &nbsp;|&nbsp; Professional Scuba Diving</p>
+    </div>
+    <div class="pv-meta">
+      <div class="pv-meta-box">
+        <div class="lbl">Bill To</div>
+        <div class="val"><strong>${d.customer}</strong><br/>Cozumel, Quintana Roo, México</div>
+      </div>
+      <div class="pv-meta-box" style="text-align:right">
+        <div class="lbl">Invoice</div>
+        <div class="val">#${d.invNum}<br/>Date: ${d.invDate}</div>
+      </div>
+    </div>
+    <table class="pv-table">
+      <thead><tr>
+        <th>Product / Service</th><th>Price</th><th>Qty</th><th>Date</th><th>Total</th>
+      </tr></thead>
+      <tbody>${rowsHTML}</tbody>
+    </table>
+    <div class="pv-totals">
+      <div class="pv-total-row gt"><span class="l">Gran Total</span><span class="v">${f(d.granTotal)}</span></div>
+      ${paymentRow}
+    </div>
+    ${d.payLink ? `
+    <div style="text-align:center;margin:18px 0 12px">
+      <a href="${d.payLink}" target="_blank" rel="noopener" style="display:inline-block;background:var(--ocean);color:#fff;text-decoration:none;padding:14px 32px;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:600;letter-spacing:0.5px;box-shadow:0 4px 14px rgba(0,85,170,0.25);transition:all 0.2s">💳 Click to Pay Online</a>
+    </div>` : ''}
+    <div class="pv-footer">
+      Thank you for diving with us! &nbsp;|&nbsp; Payment in cash (MXN/USD) or card (+5%) &nbsp;|&nbsp; email@gmail.com
+    </div>
+  `;
+
+      const sec = document.getElementById('preview-section');
+      sec.classList.add('visible');
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function downloadPDF() {
+      const { jsPDF } = window.jspdf;
+      const d = getInvoiceData();
+      const f = (n) => n.toLocaleString('en-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' ' + d.currency;
+
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+      const W = doc.internal.pageSize.getWidth();
+
+      // Header
+      doc.setFillColor(0, 85, 170);
+      doc.roundedRect(14, 10, W - 28, 28, 4, 4, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(20); doc.setTextColor(255, 255, 255);
+      doc.text('COZUMEL DIVERS', W / 2, 22, { align: 'center' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8); doc.setTextColor(180, 210, 255);
+      doc.text('company.com  |  email@gmail.com  |  Professional Scuba Diving', W / 2, 30, { align: 'center' });
+
+      // Invoice label
+      doc.setFontSize(18); doc.setTextColor(0, 51, 119); doc.setFont('helvetica', 'bold');
+      doc.text('INVOICE', 14, 50);
+      doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.setTextColor(80, 80, 80);
+      doc.text(`Invoice #: ${d.invNum}`, W - 14, 46, { align: 'right' });
+      doc.text(`Date: ${d.invDate}`, W - 14, 52, { align: 'right' });
+      doc.text('Due: Upon receipt', W - 14, 58, { align: 'right' });
+
+      // Bill to / From
+      doc.setFillColor(224, 237, 255);
+      doc.roundedRect(14, 63, (W - 32) / 2, 22, 3, 3, 'F');
+      doc.roundedRect(18 + (W - 32) / 2, 63, (W - 32) / 2, 22, 3, 3, 'F');
+      doc.setFontSize(7.5); doc.setFont('helvetica', 'bold'); doc.setTextColor(0, 51, 119);
+      doc.text('BILL TO:', 18, 70);
+      doc.text('FROM:', 22 + (W - 32) / 2, 70);
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(30, 30, 30); doc.setFontSize(8.5);
+      doc.text(d.customer, 18, 76);
+      doc.text('Cozumel, Quintana Roo, México', 18, 81);
+      doc.text('Cozumel Divers', 22 + (W - 32) / 2, 76);
+      doc.text('email@gmail.com', 22 + (W - 32) / 2, 81);
+
+      // Items table
+      const tableRows = d.rows.map(r => [r.desc, f(r.price), r.qty, r.date, f(r.total)]);
+      doc.autoTable({
+        startY: 91,
+        head: [['Product / Service', 'Price', 'Qty', 'Date', 'Total']],
+        body: tableRows,
+        theme: 'grid',
+        headStyles: { fillColor: [0, 85, 170], textColor: 255, fontStyle: 'bold', fontSize: 8, halign: 'center' },
+        bodyStyles: { fontSize: 8.5 },
+        columnStyles: {
+          0: { cellWidth: 70 },
+          1: { halign: 'center' },
+          2: { halign: 'center' },
+          3: { halign: 'center' },
+          4: { halign: 'right', fontStyle: 'bold' }
+        },
+        alternateRowStyles: { fillColor: [224, 237, 255] },
+        margin: { left: 14, right: 14 }
+      });
+
+      let y = doc.lastAutoTable.finalY + 8;
+
+      // Totals
+      const addTotalRow = (label, value, color, bold = false, bg = null) => {
+        if (bg) { doc.setFillColor(...bg); doc.roundedRect(W - 90, y - 5, 76, 10, 2, 2, 'F'); }
+        doc.setFont('helvetica', bold ? 'bold' : 'normal');
+        doc.setFontSize(9); doc.setTextColor(...color);
+        doc.text(label, W - 92, y, { align: 'right' });
+        doc.setFont('helvetica', 'bold');
+        doc.text(value, W - 14, y, { align: 'right' });
+        y += 11;
+      };
+
+      addTotalRow('Gran Total:', f(d.granTotal), [0, 51, 119], true, [224, 237, 255]);
+      if (d.payment > 0) addTotalRow('Your Payment:', `–${f(d.payment)}`, [204, 34, 0], true);
+      if (d.discount > 0) addTotalRow('Discount:', `–${f(d.discount)}`, [204, 34, 0], true);
+      addTotalRow('Remaining Balance:', f(d.remaining), [0, 102, 51], true, [232, 248, 238]);
+      addTotalRow('If pay by card (+5%):', f(d.cardTotal), [224, 85, 0], true);
+      const fUSD = (n) => n.toLocaleString('en-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' USD';
+      addTotalRow(`If pay in USD cash (1 USD = ${d.exchangeRate} MXN):`, fUSD(d.usdTotal), [26, 122, 46], true);
+
+      // Pay Online link
+      if (d.payLink) {
+        y += 4;
+        doc.setFillColor(0, 85, 170);
+        doc.roundedRect(W / 2 - 35, y - 5, 70, 12, 3, 3, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10); doc.setTextColor(255, 255, 255);
+        doc.textWithLink('Click to Pay Online', W / 2, y + 2, { align: 'center', url: d.payLink });
+        y += 16;
+      }
+
+      // Footer
+      const fY = doc.internal.pageSize.getHeight() - 18;
+      doc.setFillColor(0, 85, 170);
+      doc.roundedRect(14, fY - 6, W - 28, 14, 3, 3, 'F');
+      doc.setFontSize(8); doc.setFont('helvetica', 'normal'); doc.setTextColor(255, 255, 255);
+      doc.text('Thank you for diving with us!  |  company.com  |  email@gmail.com', W / 2, fY + 2, { align: 'center' });
+      doc.setTextColor(180, 210, 255); doc.setFontSize(7);
+      doc.text('Payment accepted in cash (MXN/USD) or card (+5% fee)', W / 2, fY + 7, { align: 'center' });
+
+      doc.save(`invoice_${d.invNum}_${d.customer.replace(/\s+/g, '_')}.pdf`);
+    }
+
+    // Default rows
+    addRow('Diving for certified Divers including gear', 2400, 2, '');
+    addRow('', '', 1, '');
+  </script>
+</body>
+
+</html>
